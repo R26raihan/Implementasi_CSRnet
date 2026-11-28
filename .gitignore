@@ -1,5 +1,13 @@
+# Virtual environment & Python cache
 .venv/
-test_video_sample/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Sample videos & generated media outputs
+data/sample_videos/
+outputs/*
+!outputs/.gitkeep
 *.mp4
 *.avi
 *.mov
@@ -7,3 +15,8 @@ test_video_sample/
 *.webm
 *.flv
 *.wmv
+
+# Temporary screenshots & OS files
+screenshot*.png
+.DS_Store
+Thumbs.db

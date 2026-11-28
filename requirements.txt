@@ -8,3 +8,5 @@ streamlit
 h5py
 scipy
 matplotlib
+ultralytics
+deep-sort-realtime
