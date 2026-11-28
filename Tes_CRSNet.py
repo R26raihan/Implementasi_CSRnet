@@ -1,3 +1,4 @@
+import os
 import h5py
 import scipy.io as io
 import PIL.Image as Image
@@ -8,6 +9,8 @@ from model import CSRNet
 import torch
 from torchvision import transforms
 import cv2
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 # Memastikan bahwa CUDA tersedia
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -21,14 +24,18 @@ transform = transforms.Compose([
 ])
 
 # Memuat model CSRNet dan memindahkannya ke CUDA
-model = CSRNet().to(device)
-checkpoint = torch.load('E:\CrowdCounting-using-CRSNet-main\weights.pth', map_location=device)
+model = CSRNet(load_weights=True).to(device)
+checkpoint = torch.load(os.path.join(BASE_DIR, "weights.pth"), map_location=device)
 model.load_state_dict(checkpoint)
 model.eval()
 print("Model CSRNet berhasil dimuat.")
 
-# Path ke video
-video_path = r"C:\Users\raiha\Videos\Captures\data demo\JPO-Merdeka-Barat-507357_9 - Google Chrome 2025-02-20 16-44-13.mp4"
+# Path ke video sample
+video_path = os.path.join(
+    BASE_DIR,
+    "test_video_sample",
+    "JPO-Merdeka-Barat-507357_9 - Google Chrome 2025-02-20 16-44-13.mp4",
+)
 
 # Buka video
 cap = cv2.VideoCapture(video_path)

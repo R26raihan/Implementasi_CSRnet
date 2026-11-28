@@ -1,5 +1,8 @@
+import os
 import cv2
 import numpy as np
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 # Variabel global untuk menyimpan titik-titik ROI
 roi_polygon = []
@@ -31,7 +34,11 @@ def draw_roi(event, x, y, flags, param):
         roi_polygon.clear()
 
 # Buka video stream
-video_path = r"E:\CrowdCounting-using-CRSNet-main\🔴 Demo Mahasiswa BEM Seluruh Indonesia (SI) Pantauan CCTV BaliTower Jl Gatot Subroto, Seberang DPR - YouTube and 1 more page - Personal - Microsoft​ Edge 2025-01-29 10-56-26.mp4"
+video_path = os.path.join(
+    BASE_DIR,
+    "test_video_sample",
+    "JPO-Merdeka-Barat-507357_9 - Google Chrome 2025-02-20 16-44-13.mp4",
+)
 cap = cv2.VideoCapture(video_path)
 
 # Pastikan video berhasil dibuka

@@ -8,43 +8,60 @@ from PIL import Image
 import numpy as np
 import threading
 import time
+import os
 
 app = FastAPI()
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+WEIGHTS_PATH = os.path.join(BASE_DIR, "weights.pth")
+SAMPLE_VIDEO_PATH = os.path.join(
+    BASE_DIR,
+    "test_video_sample",
+    "JPO-Merdeka-Barat-507357_9 - Google Chrome 2025-02-20 16-44-13.mp4",
+)
 
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 transform = transforms.Compose([
     transforms.ToTensor(),
     transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
 ])
-model = CSRNet().to(device)
-checkpoint = torch.load('E:/CrowdCounting-using-CRSNet-main/weights.pth', map_location=device)
+model = CSRNet(load_weights=True).to(device)
+checkpoint = torch.load(WEIGHTS_PATH, map_location=device)
 model.load_state_dict(checkpoint)
 model.eval()
+model_lock = threading.Lock()
 
-# Video input dari 3 lokasi berbeda
+# Video input diarahkan ke video sample lokal
 video_sources = {
-    "DPR": r"E:\CrowdCounting-using-CRSNet-main\🔴 Demo Mahasiswa BEM Seluruh Indonesia (SI) Pantauan CCTV BaliTower Jl Gatot Subroto, Seberang DPR - YouTube and 1 more page - Personal - Microsoft​ Edge 2025-01-29 10-56-26.mp4",
-    "Bundaran HI": r"E:\CrowdCounting-using-CRSNet-main\Drone Report_ Ribuan Mahasiswa Padati Bundaran HI - YouTube and 4 more pages - Personal - Microsoft​ Edge 2025-02-14 13-54-14.mp4",
-    "Monas": r"E:\CrowdCounting-using-CRSNet-main\Shalat Jum'at Jutaan Umat Islam di Monas - YouTube and 9 more pages - Personal - Microsoft​ Edge 2025-02-17 15-13-02.mp4",
+    "DPR": SAMPLE_VIDEO_PATH,
+    "Bundaran HI": SAMPLE_VIDEO_PATH,
+    "Monas": SAMPLE_VIDEO_PATH,
+    "Patung Kuda": SAMPLE_VIDEO_PATH,
+    "Pospol Istana Negara": SAMPLE_VIDEO_PATH,
 }
 
 latest_predictions = {loc: {"predicted_count": 0} for loc in video_sources}
 
 def capture_and_predict(location, video_path):
     global latest_predictions
+    if not os.path.exists(video_path):
+        print(f"Video untuk {location} tidak ditemukan di: {video_path}")
+        return
+
     cap = cv2.VideoCapture(video_path)
     while cap.isOpened():
         try:
             ret, frame = cap.read()
             if not ret:
-                print(f"Video {location} selesai atau tidak bisa dibuka.")
-                break
-            
+                # Ulangi video dari awal saat sudah selesai
+                cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
+                continue
+
             frame = cv2.resize(frame, (1080, 720))
             img = Image.fromarray(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
             img_tensor = transform(img).unsqueeze(0).to(device)
 
-            with torch.no_grad():
+            with model_lock, torch.no_grad():
                 output = model(img_tensor)
             predicted_count = int(output.detach().cpu().sum().numpy())
 
